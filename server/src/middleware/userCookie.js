@@ -27,22 +27,34 @@ function parseCookies(cookieHeader = '') {
 
 /**
  * Ensures every browser user has a stable qr_studio_uid cookie so generated QR codes
- * are isolated per user/browser session.
+ * are isolated per user/browser session (supporting both same-site and cross-site HTTPS).
  */
 function userCookieMiddleware(req, res, next) {
   const cookies = parseCookies(req.headers.cookie);
+  const headerUid = req.headers['x-qr-user-id'];
+
   let userId = cookies[USER_COOKIE_NAME];
+  if ((!userId || !VALID_UID_RE.test(userId)) && typeof headerUid === 'string' && VALID_UID_RE.test(headerUid.trim())) {
+    userId = headerUid.trim();
+  }
 
   if (!userId || !VALID_UID_RE.test(userId)) {
     userId = crypto.randomBytes(16).toString('hex');
-    const isProd = process.env.NODE_ENV === 'production';
+  }
+
+  if (cookies[USER_COOKIE_NAME] !== userId) {
+    const isHttps =
+      req.secure ||
+      req.headers['x-forwarded-proto'] === 'https' ||
+      process.env.NODE_ENV === 'production';
+
     const cookieParts = [
       `${USER_COOKIE_NAME}=${encodeURIComponent(userId)}`,
       'Path=/',
       `Max-Age=${COOKIE_MAX_AGE_SECONDS}`,
-      'SameSite=Lax',
+      isHttps ? 'SameSite=None' : 'SameSite=Lax',
     ];
-    if (isProd) {
+    if (isHttps) {
       cookieParts.push('Secure');
     }
     res.setHeader('Set-Cookie', cookieParts.join('; '));

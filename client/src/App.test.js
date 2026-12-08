@@ -6,6 +6,7 @@ beforeEach(() => {
     if (String(url).includes('/api/health')) {
       return Promise.resolve({
         ok: true,
+        headers: { get: () => 'application/json' },
         json: async () => ({
           success: true,
           status: 'ok',
@@ -16,6 +17,7 @@ beforeEach(() => {
     }
     return Promise.resolve({
       ok: true,
+      headers: { get: () => 'application/json' },
       json: async () => ({ success: true, count: 0, data: [] }),
     });
   });
