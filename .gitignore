@@ -9,14 +9,7 @@ client/build/
 coverage/
 
 # Environment variables & local fallback data
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-server/.env
-client/.env
-server/data/
+
 
 # Misc
 .DS_Store
